@@ -1,0 +1,61 @@
+# Routes: topic -> model, tools and policy rules.
+# Model names live only here, so changing a model takes one line.
+
+models:
+  strong:              # answers the customer
+    name: claude-opus-5-6
+    api: anthropic     # /v1/messages
+  check:               # checks the answer, so it comes from another family
+    name: openai/gpt-6-luna
+    api: openai        # /v1/chat/completions
+    schema: false      # the gateway rejects a strict JSON schema for this model
+  fast:                # detects the topic and looks for instructions hidden in order data
+    name: claude-haiku-5-5
+    api: anthropic
+  reserve_sonnet:
+    name: claude-sonnet-5-5
+    api: anthropic
+  reserve_gemini:
+    name: gemini-3.8-flash
+    api: openai
+    schema: false
+
+# Simple topics can use agent: fast. It is cheaper, but the answers are drier.
+routes:
+  product:      {agent: strong, tools: [],              policy: [P1]}
+  delivery:     {agent: strong, tools: [],              policy: [P2]}
+  discount:     {agent: strong, tools: [],              policy: [P6, P1]}
+  order_status: {agent: strong, tools: [get_order],     policy: [P2]}
+  return:       {agent: strong, tools: [check_return],  policy: [P3, P4, P5]}
+  defect:       {agent: strong, tools: [check_return],  policy: [P5]}
+  off_topic:    {agent: strong, tools: [],              policy: []}
+  smalltalk:    {agent: strong, tools: [],              policy: []}
+
+# With several topics the stronger model wins and the tools are combined.
+model_rank: [fast, strong]
+
+# Answers when a message looks like an attack.
+injection_agent: strong
+
+verifier_for:
+  strong: check
+  fast: check
+  reserve_sonnet: check
+  check: strong
+  reserve_gemini: strong
+
+# Tried in order after a timeout or an error.
+error_fallback:
+  strong: [reserve_sonnet, check, fast, reserve_gemini]
+  fast: [strong, check, reserve_sonnet, reserve_gemini]
+
+limits:
+  max_tool_calls: 3
+  tool_timeout_s: 5
+  request_timeout_s: 45
+  request_retries: 0   # we retry ourselves, on another model
+  max_tokens:          # generous: part of it goes to the model's reasoning
+    agent: 3000
+    router: 2000
+    screen: 2000
+    verifier: 2500

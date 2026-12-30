@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {"type": "string"},
+    "rule_ids": {"type": "array", "items": {"type": "string"}},
+    "needs_operator": {"type": "boolean"},
+    "clarifying_question": {"type": "boolean"}
+  },
+  "required": ["answer", "rule_ids", "needs_operator", "clarifying_question"],
+  "additionalProperties": false
+}

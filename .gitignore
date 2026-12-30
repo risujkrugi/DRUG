@@ -1,0 +1,10 @@
+# secrets
+.env
+
+# local environment and runtime files
+.venv/
+__pycache__/
+.pytest_cache/
+logs/
+reports/
+.DS_Store
